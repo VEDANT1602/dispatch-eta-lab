@@ -2,9 +2,9 @@
 
 Before the simulated disruption, the XGBoost interval covered 812 of 900 deliveries. After an unobserved delay was introduced, it covered 80 of the next 900. The calibration radius stayed fixed. A dispatcher relying on the nominal 90% interval would have missed the change. [Prediction rows](reports/predictions.csv) · [Coverage by period](reports/metrics.json)
 
-The experiment compares a linear model and XGBoost using only information known at dispatch. It then scores two promises: the point estimate and the upper end of the interval. The linear upper-endpoint policy had the lowest loss on the complete synthetic test stream under the stated late-minute and slack-minute costs. [Case study](reports/case-study.md) · [Calibration protocol](docs/protocol.md) · [Synthetic data](reports/data/deliveries.csv.gz)
-
 ![Observed interval coverage](reports/coverage.svg)
+
+The experiment compares a linear model and XGBoost using only information known at dispatch. It then scores two promises: the point estimate and the upper end of the interval. The linear upper-endpoint policy had the lowest loss on the complete synthetic test stream under the stated late-minute and slack-minute costs. [Case study](reports/case-study.md) · [Calibration protocol](docs/protocol.md) · [Synthetic data](reports/data/deliveries.csv.gz)
 
 ## Run it
 
@@ -48,7 +48,7 @@ The declared mechanism shift adds an unobserved delivery delay from day 31 onwar
 
 This is a reproducible implementation of ETA regression, calibration and promise accounting on one published synthetic mechanism. It shows why model error, interval coverage and policy loss need separate acceptance criteria. A nominal 90% split-conformal interval has the usual marginal guarantee only under the required exchangeability conditions; chronological splitting does not create them, shift violates them, and global coverage does not guarantee each subgroup.
 
-The loss uses four illustrative units per late minute and one per slack minute. Those units are not money, customer satisfaction, cancellation rates or field ROI. The simulation cannot measure the causal effect of displaying a different ETA. It does not implement live dispatch, route optimization, availability classification, distributed training, a production API or a real-time feature platform.
+The simulated promise policy charges four units per late minute and one per minute of slack. Changing those weights can change which promise looks preferable. Actual delivery behavior after showing a customer a different ETA is unobserved.
 
 ## Where to review the code
 
@@ -61,10 +61,10 @@ The loss uses four illustrative units per late minute and one per slack minute. 
 | [report.py](dispatch_eta/report.py) | Do the story and chart come from measured JSON rather than hand-entered results? |
 | [tests](tests/test_contracts.py) | Do leakage, interval, business-metric and raw-artifact contracts hold? |
 
-A pinned [GitHub Actions workflow](.github/workflows/verify.yml) runs the tests and a small CPU experiment. Local execution is recorded here; remote CI status should be checked on the repository after publication.
+The [verification workflow](.github/workflows/verify.yml) runs the tests and a small CPU experiment.
 
 ## Inspiration and rights
 
-The [discussion by Andres Vourakis](https://www.linkedin.com/posts/andresvourakis_xgboost-and-similar-tree-based-models-are-share-7523776256539029505-auas/) motivated the choice of tree models. [Uber's 2019 engineering article](https://www.uber.com/us/en/blog/productionizing-distributed-xgboost/) provides a primary historical example of XGBoost applied to ETA estimation at a very different scale. This project does not replicate that architecture or claim to describe Uber's current stack. No post/article code, company dataset, result number or diagram is copied.
+The [discussion by Andres Vourakis](https://www.linkedin.com/posts/andresvourakis_xgboost-and-similar-tree-based-models-are-share-7523776256539029505-auas/) motivated the tree comparison. [Uber’s 2019 account](https://www.uber.com/us/en/blog/productionizing-distributed-xgboost/) describes distributed ETA modeling. The experiment here runs on one CPU with fictional deliveries.
 
 The statistical method is credited to [Lei et al., Distribution-Free Predictive Inference for Regression](https://arxiv.org/abs/1604.04173); API references and the assumptions are recorded in [the protocol](docs/protocol.md). Original code, fictional data and reports are released under the [MIT license](LICENSE). Dependencies retain their own licenses.

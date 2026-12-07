@@ -2,7 +2,7 @@
 
 A model can predict typical delivery time accurately and still quote an unreliable arrival window when routes slow down. This experiment compares point forecasts, interval coverage and the cost of two ways to set a promise.
 
-This is original independent work by Vedant Thaker. Every delivery is fictional. No Uber, DoorDash, Instacart, employer or customer data, code, benchmark result or production claim is used as this experiment's evidence.
+Vedant Thaker. Delivery times, routes, and the mid-test disruption come from a simulator.
 
 ## Two promises for the same delivery
 

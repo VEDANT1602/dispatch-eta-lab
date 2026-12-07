@@ -1,0 +1,12 @@
+{
+  "publisher": "New York City Taxi and Limousine Commission",
+  "series": "Green taxi trip records",
+  "landing_page": "https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page",
+  "url_prefix": "https://d37ci6vzurychx.cloudfront.net/trip-data/",
+  "sha256_by_month": {
+    "2024-05": "aa8b1965ed36f0bda1b342930d5e6f5a89f8fe56d0c6c6d77d9c156b408aa0ea",
+    "2024-06": "47e7c37dd39069c474364aee3d76c9ddc887a3f714e9bb550b5866fe0b89b9cd",
+    "2024-07": "ce0d7591316050bea21da49e383eb733411e98ae17e114afcc7fbe4b36b116f2",
+    "2024-08": "733210fb27cbe8cf8b0ad9f5d6fff03dfafcc8ff7c2beb1c1b707825d72f0376"
+  }
+}

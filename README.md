@@ -1,70 +1,38 @@
-# Dispatch ETA Lab
+# NYC taxi ride duration at pickup
 
-Before the simulated disruption, the XGBoost interval covered 812 of 900 deliveries. After an unobserved delay was introduced, it covered 80 of the next 900. The calibration radius stayed fixed. A dispatcher relying on the nominal 90% interval would have missed the change. [Prediction rows](reports/predictions.csv) · [Coverage by period](reports/metrics.json)
+Across 51,698 NYC green taxi trips in August 2024, XGBoost's mean absolute error was 12.76 minutes. A table of historical pickup-zone and time medians came within 1.33 seconds of that figure. XGBoost had the smaller error on 16 of the 31 days. [Daily results](reports/tlc/daily.csv)
 
-![Observed interval coverage](reports/coverage.svg)
+![Daily August errors for the two models nearly coincide. Both July-calibrated bounds fall below 90 percent coverage on several days.](reports/tlc/august.png)
 
-The experiment compares a linear model and XGBoost using only information known at dispatch. It then scores two promises: the point estimate and the upper end of the interval. The linear upper-endpoint policy had the lowest loss on the complete synthetic test stream under the stated late-minute and slack-minute costs. [Case study](reports/case-study.md) · [Calibration protocol](docs/protocol.md) · [Synthetic data](reports/data/deliveries.csv.gz)
+I wanted an ETA a driver could calculate when the meter starts, using just the pickup zone and the clock. The files record where the ride ended and how far it went. Feeding either field to the model would answer an easier question than the driver faced. I used four months of green taxi records published by the New York City Taxi and Limousine Commission. [Trip records and documentation](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page)
 
-## Run it
+## What would the rider have been quoted?
 
-Tested on Python 3.11.9, NumPy 1.26.0, SciPy 1.11.2, scikit-learn 1.3.0 and XGBoost 3.1.2. Use Python 3.11 for the pinned wheels.
+I fitted the models on May and June trips, then used July to pick a time allowance for each model. The goal was to quote an upper duration long enough for 90% of rides. Both the model and its allowance stayed fixed through August.
 
-```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
+| Forecast at pickup | Mean absolute error | July allowance | August rides within quoted duration |
+| --- | ---: | ---: | ---: |
+| One median for every trip | 13.25 min | 14.97 min | 45,946 / 51,698 (88.87%) |
+| Median by pickup zone and time | 12.78 min | 13.48 min | 46,296 / 51,698 (89.55%) |
+| XGBoost | 12.76 min | 13.86 min | 46,230 / 51,698 (89.42%) |
+
+I'd keep the lookup table as the benchmark for another month. The tree came close to it on both measures, and 66 fewer rides finished within its quoted duration. These are retrospective quotes. The records tell us when passengers arrived. They don't tell us how passengers would respond to seeing a quote.
+
+One detail changes how I read the error. August contained 271 positive meter durations longer than three hours. Those records account for 44.72% of XGBoost's total absolute error. They're included above. Scoring just the 51,427 shorter records takes the tree's mean error to 7.09 minutes and the lookup table's to 7.12. The source doesn't tell us which long readings were genuine. [Counts and unrounded scores](reports/tlc/metrics.json) · [Eligibility rules and feature definitions](docs/taxi-protocol.md)
+
+## Reproduce the August results
+
+Use Python 3.11 in a fresh virtual environment. The first run downloads four public Parquet files, about 5.3 MB combined. Each download must match its recorded SHA-256. Later runs can use the cache offline. [Source files and hashes](data/tlc-sources.json)
+
+```sh
 python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
-python -m dispatch_eta demo --out reports
+python -m dispatch_eta.taxi --download --out runs/tlc
+python -m dispatch_eta.taxi_figure --results runs/tlc
 ```
 
-On macOS/Linux, activate with `source .venv/bin/activate`. Linux x86_64 requirements select the official `xgboost-cpu` package; other platforms select `xgboost`, always with `device=cpu`. The [official installation guide](https://xgboost.readthedocs.io/en/stable/install.html#minimal-installation-cpu-only) explains the CPU variant. The program uses no API keys, external dataset, cloud allocation, provider call or GPU. Dependency installation requires internet access; the experiment itself does not.
+## A separate delivery experiment
 
-Keep a fresh run separate from the committed result:
+For the delivery case I wanted to know what a fixed interval does when routes slow down suddenly. I introduced a delay halfway through a fictional test stream. The XGBoost two-sided interval covered 812 of the first 900 deliveries and 80 of the next 900. You can rerun it with `python -m dispatch_eta demo --out runs/delivery`. This experiment uses generated orders and an explicit cost per minute of lateness or slack. The taxi results above use observed trips and a one-sided upper bound. [Delivery case study](reports/case-study.md) · [Method and source credits](docs/protocol.md) · [Synthetic data card](data/DATA_CARD.md)
 
-```powershell
-python -m dispatch_eta demo --out runs/another-check --seed 73
-python -m dispatch_eta report --out runs/another-check
-```
-
-The CLI defaults numerical thread environment settings to one process-local thread, respecting explicit caller overrides. XGBoost itself uses one worker thread. Model parameters and seed are declared inputs, not choices searched for a favorable test result.
-
-## The implementation contract
-
-| Layer | What is implemented |
-| --- | --- |
-| Event grain | One fictional dispatch with known-at-dispatch traffic, distance, queue/supply, weather, basket and service-zone inputs |
-| Time | Train days `[0,18)`, calibration `[20,24)`, test `[26,36)`; two-day gaps; earlier labels must exist before the next partition |
-| Identity | Route/courier cohorts disjoint across all three partitions; IDs and absolute day/time are excluded from model inputs |
-| Baseline | OLS on the same 11 engineered inputs and training rows as the tree model |
-| Candidate | CPU `XGBRegressor`, histogram trees, fixed parameters, no calibration/test tuning or early stopping |
-| Uncertainty | Absolute-residual split conformal, exact finite-sample order statistic, separate pre-test calibration, nonnegative support clipping |
-| Decision | Point promise versus upper-endpoint promise, missed-promise counts, late/slack minutes and transparent illustrative loss weights |
-| Audit | Rush/off-peak, service zone, original/shift period and shifted-zone slices, raw predictions and denominator checks |
-
-The declared mechanism shift adds an unobserved delivery delay from day 31 onward. Its diagnostic flag is never a feature. Calibration stays frozen rather than silently adapting to test labels.
-
-## What the result supports
-
-This is a reproducible implementation of ETA regression, calibration and promise accounting on one published synthetic mechanism. It shows why model error, interval coverage and policy loss need separate acceptance criteria. A nominal 90% split-conformal interval has the usual marginal guarantee only under the required exchangeability conditions; chronological splitting does not create them, shift violates them, and global coverage does not guarantee each subgroup.
-
-The simulated promise policy charges four units per late minute and one per minute of slack. Changing those weights can change which promise looks preferable. Actual delivery behavior after showing a customer a different ETA is unobserved.
-
-## Where to review the code
-
-| File | Review question |
-| --- | --- |
-| [data.py](dispatch_eta/data.py) | Were features known at dispatch, labels mature and identities separated? |
-| [experiment.py](dispatch_eta/experiment.py) | Did both estimators fit only training data, and were parameters fixed? |
-| [intervals.py](dispatch_eta/intervals.py) | Is the conformal rank correct, including small-sample/unbounded cases? |
-| [evaluate.py](dispatch_eta/evaluate.py) | Do coverage, tail misses, promise loss and empty denominators reconcile? |
-| [report.py](dispatch_eta/report.py) | Do the story and chart come from measured JSON rather than hand-entered results? |
-| [tests](tests/test_contracts.py) | Do leakage, interval, business-metric and raw-artifact contracts hold? |
-
-The [verification workflow](.github/workflows/verify.yml) runs the tests and a small CPU experiment.
-
-## Inspiration and rights
-
-The [discussion by Andres Vourakis](https://www.linkedin.com/posts/andresvourakis_xgboost-and-similar-tree-based-models-are-share-7523776256539029505-auas/) motivated the tree comparison. [Uber’s 2019 account](https://www.uber.com/us/en/blog/productionizing-distributed-xgboost/) describes distributed ETA modeling. The experiment here runs on one CPU with fictional deliveries.
-
-The statistical method is credited to [Lei et al., Distribution-Free Predictive Inference for Regression](https://arxiv.org/abs/1604.04173); API references and the assumptions are recorded in [the protocol](docs/protocol.md). Original code, fictional data and reports are released under the [MIT license](LICENSE). Dependencies retain their own licenses.
+The repository code and its simulated delivery data use the [MIT license](LICENSE). The NYC Taxi and Limousine Commission publishes the trip records under the city's open-data terms. [NYC Open Data FAQ](https://www.nyc.gov/opendata/get-started/FAQs)

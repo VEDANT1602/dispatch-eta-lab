@@ -1,6 +1,6 @@
-# Data card: original fictional delivery events
+# Simulated delivery events
 
-Created for this independent project by Vedant Thaker on November 5, 2026. The generator, records and labels are original; the [MIT license](../LICENSE) covers them. No third-party dataset, scraped deliveries, real route coordinates, personal courier data or customer records are included.
+Vedant Thaker, November 5, 2026. The generator produces fictional dispatches and their delivery times. Its code, records and labels are available under the [MIT license](../LICENSE). For the separate NYC taxi experiment, see the [trip data and protocol](../docs/taxi-protocol.md).
 
 ## Grain and mechanism
 

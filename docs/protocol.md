@@ -1,4 +1,4 @@
-# Experiment protocol and sources
+# Simulated delivery experiment
 
 ## Decide before fitting
 
@@ -32,6 +32,4 @@ The saved model/interval results are empirical for one constructed dataset and t
 - [Uber Engineering, Productionizing Distributed XGBoost to Train Deep Tree Models with Large Data Sets at Uber, December 10, 2019](https://www.uber.com/us/en/blog/productionizing-distributed-xgboost/): historical evidence of tree-based ETA work. It motivates the engineering question, not this project's data, scale, design or performance claims. No distributed-training claim is made here.
 - [XGBoost Python API](https://xgboost.readthedocs.io/en/stable/python/python_api.html#xgboost.XGBRegressor) and [parameters](https://xgboost.readthedocs.io/en/stable/parameter.html): public APIs used for squared-error CPU histogram regression. Tested package version is pinned to 3.1.2; documentation may track a newer release.
 - [XGBoost installation guide](https://xgboost.readthedocs.io/en/stable/install.html#minimal-installation-cpu-only) and [official xgboost-cpu 3.1.2 package](https://pypi.org/project/xgboost-cpu/3.1.2/): CPU-only Linux x86_64 installation path used by the workflow, avoiding unnecessary GPU dependencies.
-- [Lei, G'Sell, Rinaldo, Tibshirani and Wasserman, Distribution-Free Predictive Inference for Regression](https://arxiv.org/abs/1604.04173), [author-hosted paper](https://stat.cmu.edu/~ryantibs/papers/conformal-jasa.pdf): split-conformal residual calibration, separation of fitting/ranking, and its assumptions. The implementation is original and does not copy their code or experimental numbers.
-
-All project figures, synthetic records, fitted models, metrics and narrative are original. Source references establish method provenance; they do not imply affiliation with Uber, Instacart, DoorDash or any other company.
+- Lei, G'Sell, Rinaldo, Tibshirani and Wasserman describe split-conformal residual calibration and its assumptions in [Distribution-Free Predictive Inference for Regression](https://arxiv.org/abs/1604.04173). [Author-hosted paper](https://stat.cmu.edu/~ryantibs/papers/conformal-jasa.pdf)
